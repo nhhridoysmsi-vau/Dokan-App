@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>দোকান হিসাব</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0f1117;--surface:#1a1d27;--card:#22263a;--border:#2e3450;
+    --accent:#f5a623;--accent2:#e8734a;--green:#2ecc71;--red:#e74c3c;
+    --blue:#5c8ef5;--text:#e8eaf6;--muted:#8892b0;--radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Hind Siliguri',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  #partyScreen{display:block}
+  #mainScreen{display:none}
+
+  .app-header{background:linear-gradient(135deg,#1a1d27,#22263a);border-bottom:2px solid var(--accent);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(0,0,0,0.4)}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .app-header h1{font-size:18px;font-weight:700;color:var(--accent)}
+  .app-header p{font-size:11px;color:var(--muted)}
+
+  .overview-strip{margin:14px 20px;background:linear-gradient(135deg,rgba(245,166,35,0.12),rgba(232,115,74,0.08));border:1px solid rgba(245,166,35,0.25);border-radius:var(--radius);padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+  .ov-label{font-size:10px;color:var(--muted);text-align:center}
+  .ov-val{font-size:16px;font-weight:700;text-align:center}
+
+  .search-wrap{padding:0 20px}
+  .search-wrap input{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:12px 16px;color:var(--text);font-family:'Hind Siliguri',sans-serif;font-size:14px;outline:none;transition:border-color 0.2s}
+  .search-wrap input:focus{border-color:var(--accent)}
+
+  .party-list{padding:14px 20px 100px}
+  .party-card{background:var(--card);border-radius:var(--radius);padding:16px;border:1px solid var(--border);margin-bottom:12px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all 0.2s;position:relative;animation:slideIn 0.3s ease}
+  .party-card:active{transform:scale(0.98)}
+  .party-card:hover{border-color:rgba(245,166,35,0.4)}
+  .party-avatar{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .party-info{flex:1;min-width:0}
+  .party-name{font-size:16px;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .party-meta{font-size:11px;color:var(--muted);margin-bottom:6px}
+  .party-stats{display:flex;gap:10px;flex-wrap:wrap}
+  .party-stats span{font-size:11px;color:var(--muted)}
+  .party-due{text-align:right;flex-shrink:0}
+  .party-due .due-amt{font-size:18px;font-weight:700}
+  .party-due .due-label{font-size:10px;color:var(--muted)}
+  .party-actions{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+  .icon-btn{width:28px;height:28px;border-radius:7px;border:none;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .edit-btn{background:rgba(92,142,245,0.12);color:var(--blue)}
+  .del-btn{background:rgba(231,76,60,0.1);color:var(--red)}
+
+  /* MODAL */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:flex-end;justify-content:center}
+  .modal-overlay.show{display:flex}
+  .modal-box{background:var(--surface);border-radius:20px 20px 0 0;padding:24px 20px 44px;width:100%;max-width:480px;border-top:2px solid var(--accent);animation:slideUp 0.3s ease;max-height:90vh;overflow-y:auto}
+  @keyframes slideUp{from{transform:translateY(60px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+  .modal-box h3{font-size:16px;font-weight:700;color:var(--accent);margin-bottom:18px}
+
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:500}
+  .field input,.field select,.field textarea{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:'Hind Siliguri',sans-serif;font-size:14px;outline:none;transition:border-color 0.2s}
+  .field input:focus,.field textarea:focus{border-color:var(--accent)}
+  .field textarea{resize:vertical;min-height:60px}
+
+  .emoji-grid{display:flex;gap:8px;flex-wrap:wrap}
+  .emoji-opt{width:38px;height:38px;border-radius:9px;cursor:pointer;background:var(--card);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;transition:all 0.2s}
+  .emoji-opt.selected{border-color:var(--accent);background:rgba(245,166,35,0.1)}
+  .color-grid{display:flex;gap:8px;flex-wrap:wrap}
+  .color-dot{width:34px;height:34px;border-radius:9px;cursor:pointer;border:3px solid transparent;transition:all 0.2s}
+  .color-dot.selected{border-color:#fff;transform:scale(1.1)}
+
+  .btn{width:100%;padding:13px;border:none;border-radius:10px;font-family:'Hind Siliguri',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:4px}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .btn-green{background:linear-gradient(135deg,#27ae60,#2ecc71);color:#fff}
+  .btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--muted)}
+  .btn:active{transform:scale(0.97)}
+
+  .fab{position:fixed;bottom:24px;right:20px;width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-size:28px;cursor:pointer;box-shadow:0 6px 20px rgba(245,166,35,0.4);display:flex;align-items:center;justify-content:center;z-index:50;transition:transform 0.2s}
+  .fab:active{transform:scale(0.9)}
+
+  /* MAIN SCREEN */
+  .party-header{background:linear-gradient(135deg,#1a1d27,#22263a);border-bottom:2px solid var(--accent);padding:14px 20px;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(0,0,0,0.4)}
+  .ph-top{display:flex;align-items:center;gap:12px}
+  .back-btn{background:rgba(245,166,35,0.12);border:1px solid rgba(245,166,35,0.3);color:var(--accent);padding:8px 14px;border-radius:20px;font-family:'Hind Siliguri',sans-serif;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .ph-avatar{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .ph-name{font-size:16px;font-weight:700}
+  .ph-sub{font-size:11px;color:var(--muted)}
+
+  .balance-bar{padding:12px 20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .stat-card{background:var(--card);border-radius:var(--radius);padding:12px;border:1px solid var(--border);text-align:center;position:relative;overflow:hidden}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+  .stat-card.buy::before{background:var(--blue)}.stat-card.paid::before{background:var(--green)}.stat-card.due::before{background:var(--red)}
+  .stat-card .label{font-size:10px;color:var(--muted);margin-bottom:3px}.stat-card .amount{font-size:15px;font-weight:700}
+  .stat-card.buy .amount{color:var(--blue)}.stat-card.paid .amount{color:var(--green)}.stat-card.due .amount{color:var(--red)}
+
+  .tabs{display:flex;margin:0 20px 14px;background:var(--card);border-radius:12px;padding:4px;gap:4px;border:1px solid var(--border)}
+  .tab-btn{flex:1;padding:9px 6px;border:none;background:transparent;color:var(--muted);font-family:'Hind Siliguri',sans-serif;font-size:12px;font-weight:500;border-radius:9px;cursor:pointer;transition:all 0.2s}
+  .tab-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700}
+
+  .section{display:none;padding:0 20px 100px}.section.active{display:block}
+  .form-card{background:var(--card);border-radius:var(--radius);padding:16px;border:1px solid var(--border);margin-bottom:16px}
+  .form-card h3{font-size:14px;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .form-row{display:grid;gap:10px;margin-bottom:10px}
+  .form-row.cols-3{grid-template-columns:1fr 1fr 1fr}
+  .auto-field{background:rgba(245,166,35,0.08);border:1.5px solid rgba(245,166,35,0.3);border-radius:9px;padding:10px 12px;color:var(--accent);font-size:15px;font-weight:700;text-align:center}
+
+  .entry-item{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:10px;border:1px solid var(--border);position:relative;overflow:hidden;animation:slideIn 0.3s ease}
+  .entry-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+  .entry-item.purchase::before{background:var(--blue)}.entry-item.payment::before{background:var(--green)}
+  .entry-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+  .entry-badge{font-size:10px;padding:3px 8px;border-radius:20px;font-weight:600}
+  .badge-buy{background:rgba(92,142,245,0.15);color:var(--blue)}.badge-pay{background:rgba(46,204,113,0.15);color:var(--green)}
+  .entry-name{font-size:15px;font-weight:600;margin-bottom:4px}
+  .entry-details{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .entry-amount{font-size:18px;font-weight:700;color:var(--accent)}.entry-amount.payment-amt{color:var(--green)}
+  .entry-note{margin-top:8px;padding:7px 10px;background:rgba(255,255,255,0.03);border-radius:7px;font-size:12px;color:var(--muted);border-left:3px solid var(--border)}
+  .delete-btn{position:absolute;top:10px;right:10px;background:rgba(231,76,60,0.1);border:none;color:var(--red);width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+
+  .filter-bar{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px}
+  .filter-btn{padding:7px 14px;border-radius:20px;border:1.5px solid var(--border);background:transparent;color:var(--muted);font-family:'Hind Siliguri',sans-serif;font-size:12px;cursor:pointer;white-space:nowrap;transition:all 0.2s}
+  .filter-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(245,166,35,0.08)}
+
+  .date-group-label{font-size:12px;color:var(--muted);font-weight:600;padding:8px 0 6px;display:flex;align-items:center;gap:8px}
+  .date-group-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+  .summary-header{background:var(--card);border-radius:var(--radius);padding:20px;text-align:center;margin-bottom:16px;border:1px solid var(--border)}
+  .big-due{font-size:36px;font-weight:700;color:var(--red);line-height:1.1}.big-due.clear{color:var(--green)}
+
+  .empty{text-align:center;padding:50px 20px;color:var(--muted)}.empty .icon{font-size:48px;margin-bottom:12px;opacity:0.5}.empty p{font-size:14px}
+  .empty-party{text-align:center;padding:60px 20px}.empty-party .big-icon{font-size:64px;margin-bottom:16px;opacity:0.4}.empty-party h3{font-size:18px;color:var(--muted);margin-bottom:8px}.empty-party p{font-size:13px;color:var(--muted);opacity:0.7}
+
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:12px 20px;border-radius:25px;font-size:13px;font-weight:600;opacity:0;transition:all 0.3s;z-index:999;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .bottom-shadow{position:fixed;bottom:0;left:0;right:0;height:80px;background:linear-gradient(to top,var(--bg),transparent);pointer-events:none}
+</style>
+</head>
+<body>
+
+<!-- ====== PARTY LIST SCREEN ====== -->
+<div id="partyScreen">
+  <div class="app-header">
+    <div class="logo">
+      <div class="logo-icon">🏪</div>
+      <div><h1>দোকান হিসাব</h1><p id="todayDate">—</p></div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:10px;color:var(--muted)">সব বাকি</div>
+      <div id="grandDue" style="font-size:18px;font-weight:700;color:var(--red)">৳০</div>
+    </div>
+  </div>
+
+  <div class="overview-strip">
+    <div><div class="ov-label">মোট পার্টি</div><div class="ov-val" id="totalParties" style="color:var(--accent)">০</div></div>
+    <div><div class="ov-label">মোট কেনা</div><div class="ov-val" id="grandBuy" style="color:var(--blue)">৳০</div></div>
+    <div><div class="ov-label">মোট দেওয়া</div><div class="ov-val" id="grandPaid" style="color:var(--green)">৳০</div></div>
+    <div><div class="ov-label">মোট বাকি</div><div class="ov-val" id="grandDue2" style="color:var(--red)">৳০</div></div>
+  </div>
+
+  <div class="search-wrap" style="margin-bottom:14px">
+    <input type="text" id="searchInput" placeholder="🔍 দোকান বা নাম খুঁজুন..." oninput="renderPartyList()">
+  </div>
+
+  <div class="party-list" id="partyList"></div>
+  <button class="fab" onclick="openAddParty()">+</button>
+</div>
+
+<!-- ====== MAIN LEDGER SCREEN ====== -->
+<div id="mainScreen">
+  <div class="party-header">
+    <div class="ph-top">
+      <button class="back-btn" onclick="goBack()">← ফিরে যান</button>
+      <div class="ph-avatar" id="phAvatar"></div>
+      <div>
+        <div class="ph-name" id="phName"></div>
+        <div class="ph-sub" id="phSub"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="balance-bar">
+    <div class="stat-card buy"><div class="label">মোট কেনা</div><div class="amount" id="totalBuy">৳০</div></div>
+    <div class="stat-card paid"><div class="label">মোট দেওয়া</div><div class="amount" id="totalPaid">৳০</div></div>
+    <div class="stat-card due"><div class="label">বাকি আছে</div><div class="amount" id="totalDue">৳০</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tb-buy" onclick="switchTab('buy')">🛒 কেনা</button>
+    <button class="tab-btn" id="tb-pay" onclick="switchTab('pay')">💸 পেমেন্ট</button>
+    <button class="tab-btn" id="tb-history" onclick="switchTab('history')">📋 ইতিহাস</button>
+    <button class="tab-btn" id="tb-summary" onclick="switchTab('summary')">📊 রিপোর্ট</button>
+  </div>
+
+  <div class="section active" id="tab-buy">
+    <div class="form-card">
+      <h3>🛒 নতুন মাল যোগ করুন</h3>
+      <div class="form-row"><div class="field"><label>📅 তারিখ</label><input type="date" id="buyDate"></div></div>
+      <div class="form-row"><div class="field"><label>📦 মালের নাম</label><input type="text" id="itemName" placeholder="যেমন: চাল, ডাল, তেল..."></div></div>
+      <div class="form-row cols-3">
+        <div class="field"><label>🔢 পিস/কেজি</label><input type="number" id="qty" placeholder="০" oninput="calcTotal()"></div>
+        <div class="field"><label>💰 রেট (৳)</label><input type="number" id="rate" placeholder="০" oninput="calcTotal()"></div>
+        <div class="field"><label>✅ মোট দাম</label><div class="auto-field" id="calcAmt">৳০</div></div>
+      </div>
+      <div class="form-row"><div class="field"><label>📝 নোট</label><textarea id="buyNote" placeholder="কোন বিশেষ কথা..."></textarea></div></div>
+      <button class="btn btn-primary" onclick="addPurchase()">+ মাল যোগ করুন</button>
+    </div>
+  </div>
+
+  <div class="section" id="tab-pay">
+    <div class="form-card">
+      <h3>💸 টাকা দেওয়ার হিসাব</h3>
+      <div class="form-row"><div class="field"><label>📅 তারিখ</label><input type="date" id="payDate"></div></div>
+      <div class="form-row"><div class="field"><label>💵 কত টাকা দিলেন (৳)</label><input type="number" id="payAmount" placeholder="০" oninput="updateAfterPay()"></div></div>
+      <div class="form-row"><div class="field"><label>💳 পেমেন্ট পদ্ধতি</label>
+        <select id="payMethod">
+          <option value="নগদ">💵 নগদ</option><option value="বিকাশ">📱 বিকাশ</option>
+          <option value="নগদ (মোবাইল)">📱 নগদ (মোবাইল)</option><option value="রকেট">📱 রকেট</option>
+          <option value="ব্যাংক">🏦 ব্যাংক</option><option value="অন্যান্য">অন্যান্য</option>
+        </select>
+      </div></div>
+      <div class="form-row"><div class="field"><label>📝 নোট</label><textarea id="payNote" placeholder="কারণ বা নোট..."></textarea></div></div>
+      <div style="background:rgba(231,76,60,0.08);border:1px solid rgba(231,76,60,0.2);border-radius:10px;padding:12px;margin-bottom:12px;text-align:center">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">এই টাকা দিলে বাকি থাকবে</div>
+        <div id="afterPayDue" style="font-size:22px;font-weight:700;color:var(--red)">৳০</div>
+      </div>
+      <button class="btn btn-green" onclick="addPayment()">✓ টাকা দেওয়া রেকর্ড করুন</button>
+    </div>
+  </div>
+
+  <div class="section" id="tab-history">
+    <div class="filter-bar">
+      <button class="filter-btn active" id="fb-all" onclick="filterHistory('all',this)">সব</button>
+      <button class="filter-btn" id="fb-purchase" onclick="filterHistory('purchase',this)">🛒 কেনা</button>
+      <button class="filter-btn" id="fb-payment" onclick="filterHistory('payment',this)">💸 পেমেন্ট</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+  <div class="section" id="tab-summary">
+    <div class="summary-header">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px">মোট বাকি পরিমাণ</div>
+      <div class="big-due" id="summaryDue">৳০</div>
+      <div id="summaryStatus" style="font-size:13px;margin-top:8px;color:var(--muted)"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+      <div class="stat-card" style="border-left:4px solid var(--blue)"><div class="label">মোট লেনদেন</div><div class="amount" id="sumTxCount" style="color:var(--blue)">০টি</div></div>
+      <div class="stat-card" style="border-left:4px solid var(--accent)"><div class="label">কেনার দিন</div><div class="amount" id="sumBuyDays" style="color:var(--accent)">০দিন</div></div>
+    </div>
+    <div class="form-card"><h3>📅 মাসিক হিসাব</h3><div id="monthlyBreakdown"></div></div>
+    <div class="form-card"><h3>🕒 সর্বশেষ ৫টি</h3><div id="recentEntries"></div></div>
+    <button class="btn" style="background:rgba(231,76,60,0.12);color:var(--red);border:1px solid rgba(231,76,60,0.3);margin-top:8px" onclick="clearPartyData()">🗑️ এই পার্টির সব হিসাব মুছুন</button>
+  </div>
+</div>
+
+<!-- ====== PARTY MODAL ====== -->
+<div class="modal-overlay" id="partyModal">
+  <div class="modal-box">
+    <h3 id="modalTitle">🏪 নতুন দোকান / মানুষ যোগ করুন</h3>
+    <div class="field"><label>নাম *</label><input type="text" id="partyName" placeholder="যেমন: করিম স্টোর, আলম ভাই..."></div>
+    <div class="field"><label>ধরন</label>
+      <select id="partyType">
+        <option value="দোকান">🏪 দোকান</option><option value="ব্যক্তি">👤 ব্যক্তি</option>
+        <option value="পাইকারি">🏭 পাইকারি</option><option value="সাপ্লায়ার">🚚 সাপ্লায়ার</option>
+        <option value="অন্যান্য">📋 অন্যান্য</option>
+      </select>
+    </div>
+    <div class="field"><label>ফোন নম্বর (ঐচ্ছিক)</label><input type="tel" id="partyPhone" placeholder="01XXXXXXXXX"></div>
+    <div class="field"><label>ঠিকানা / নোট (ঐচ্ছিক)</label><textarea id="partyNote" placeholder="ঠিকানা বা বিশেষ তথ্য..."></textarea></div>
+    <div class="field"><label>আইকন বেছে নিন</label><div class="emoji-grid" id="emojiGrid"></div></div>
+    <div class="field" style="margin-top:10px"><label>রং বেছে নিন</label><div class="color-grid" id="colorGrid"></div></div>
+    <button class="btn btn-primary" onclick="saveParty()" style="margin-top:16px">✓ সেভ করুন</button>
+    <button class="btn btn-outline" onclick="closeModal()" style="margin-top:8px">বাতিল</button>
+  </div>
+</div>
+
+<div class="bottom-shadow"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+let parties = JSON.parse(localStorage.getItem('dukan_parties')||'[]');
+let allEntries = JSON.parse(localStorage.getItem('dukan_entries_v2')||'{}');
+let currentPartyId = null;
+let currentFilter = 'all';
+let selEmoji = '🏪', selColor = '#5c8ef5', editId = null;
+
+const EMOJIS = ['🏪','👤','🏭','🚚','🛒','🍚','💊','🥩','🥛','🏬','👔','🥦','🍳','🔧','📦','🍗'];
+const COLORS = ['#5c8ef5','#e8734a','#2ecc71','#e74c3c','#9b59b6','#1abc9c','#f39c12','#e91e63','#00bcd4','#8d6e63'];
+
+function today(){return new Date().toISOString().split('T')[0]}
+function banglaDate(ds){
+  const d=new Date(ds+'T00:00:00');
+  const days=['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
+  const months=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  return `${d.getDate()} ${months[d.getMonth()]}, ${d.getFullYear()} (${days[d.getDay()]})`;
+}
+function bn(n){return n.toString().replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d])}
+function fmt(n){return '৳'+bn(Math.abs(n).toLocaleString('en'))}
+function getEntries(pid){return allEntries[pid]||[]}
+function setEntries(pid,arr){allEntries[pid]=arr;localStorage.setItem('dukan_entries_v2',JSON.stringify(allEntries))}
+function getTotalBuy(pid){return getEntries(pid).filter(e=>e.type==='purchase').reduce((s,e)=>s+e.amount,0)}
+function getTotalPaid(pid){return getEntries(pid).filter(e=>e.type==='payment').reduce((s,e)=>s+e.amount,0)}
+function getDue(pid){return getTotalBuy(pid)-getTotalPaid(pid)}
+function saveParties(){localStorage.setItem('dukan_parties',JSON.stringify(parties))}
+
+function showToast(msg,type='green'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=type==='red'?'var(--red)':'var(--green)';
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ---- PARTY LIST ----
+function renderPartyList(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  let filtered=parties.filter(p=>p.name.toLowerCase().includes(q)||(p.type||'').includes(q));
+  let gb=0,gp=0;
+  parties.forEach(p=>{gb+=getTotalBuy(p.id);gp+=getTotalPaid(p.id)});
+  const gd=gb-gp;
+  document.getElementById('grandBuy').textContent=fmt(gb);
+  document.getElementById('grandPaid').textContent=fmt(gp);
+  document.getElementById('grandDue').textContent=fmt(gd);
+  document.getElementById('grandDue2').textContent=fmt(gd);
+  document.getElementById('grandDue').style.color=gd>0?'var(--red)':'var(--green)';
+  document.getElementById('grandDue2').style.color=gd>0?'var(--red)':'var(--green)';
+  document.getElementById('totalParties').textContent=bn(parties.length);
+
+  if(!filtered.length){
+    document.getElementById('partyList').innerHTML=`<div class="empty-party">
+      <div class="big-icon">${q?'🔍':'🏪'}</div>
+      <h3>${q?'কিছু পাওয়া যায়নি':'কোন পার্টি নেই'}</h3>
+      <p>${q?'অন্য নামে খুঁজুন':'নিচের + বাটনে চাপ দিয়ে নতুন দোকান বা মানুষ যোগ করুন'}</p>
+    </div>`;
+    return;
+  }
+
+  filtered.sort((a,b)=>getDue(b.id)-getDue(a.id));
+  document.getElementById('partyList').innerHTML=filtered.map(p=>{
+    const buy=getTotalBuy(p.id),paid=getTotalPaid(p.id),due=getDue(p.id),cnt=getEntries(p.id).length;
+    const dueColor=due>0?'var(--red)':due<0?'var(--blue)':'var(--green)';
+    const dueLabel=due>0?'বাকি':due<0?'অতিরিক্ত':'পরিষ্কার';
+    return `<div class="party-card" onclick="openParty('${p.id}')">
+      <div class="party-avatar" style="background:${p.color||'#5c8ef5'}">${p.emoji||'🏪'}</div>
+      <div class="party-info">
+        <div class="party-name">${p.name}</div>
+        <div class="party-meta">${p.type||'দোকান'}${p.phone?' · 📞'+p.phone:''}</div>
+        <div class="party-stats"><span>কেনা:${fmt(buy)}</span><span>দেওয়া:${fmt(paid)}</span><span>${bn(cnt)}টি</span></div>
+      </div>
+      <div class="party-due">
+        <div class="due-amt" style="color:${dueColor}">${fmt(due)}</div>
+        <div class="due-label">${dueLabel}</div>
+      </div>
+      <div class="party-actions" onclick="event.stopPropagation()">
+        <button class="icon-btn edit-btn" onclick="openEditParty('${p.id}')">✏️</button>
+        <button class="icon-btn del-btn" onclick="deleteParty('${p.id}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---- MODAL ----
+function buildModal(){
+  document.getElementById('emojiGrid').innerHTML=EMOJIS.map(e=>
+    `<div class="emoji-opt${e===selEmoji?' selected':''}" onclick="pickEmoji('${e}',this)">${e}</div>`
+  ).join('');
+  document.getElementById('colorGrid').innerHTML=COLORS.map(c=>
+    `<div class="color-dot${c===selColor?' selected':''}" style="background:${c}" onclick="pickColor('${c}',this)"></div>`
+  ).join('');
+}
+function pickEmoji(e,el){selEmoji=e;document.querySelectorAll('.emoji-opt').forEach(x=>x.classList.remove('selected'));el.classList.add('selected')}
+function pickColor(c,el){selColor=c;document.querySelectorAll('.color-dot').forEach(x=>x.classList.remove('selected'));el.classList.add('selected')}
+
+function openAddParty(){
+  editId=null;selEmoji='🏪';selColor='#5c8ef5';
+  document.getElementById('modalTitle').textContent='🏪 নতুন দোকান / মানুষ যোগ করুন';
+  document.getElementById('partyName').value='';
+  document.getElementById('partyType').value='দোকান';
+  document.getElementById('partyPhone').value='';
+  document.getElementById('partyNote').value='';
+  buildModal();
+  document.getElementById('partyModal').classList.add('show');
+}
+function openEditParty(id){
+  const p=parties.find(x=>x.id===id);if(!p)return;
+  editId=id;selEmoji=p.emoji||'🏪';selColor=p.color||'#5c8ef5';
+  document.getElementById('modalTitle').textContent='✏️ তথ্য সম্পাদনা করুন';
+  document.getElementById('partyName').value=p.name;
+  document.getElementById('partyType').value=p.type||'দোকান';
+  document.getElementById('partyPhone').value=p.phone||'';
+  document.getElementById('partyNote').value=p.note||'';
+  buildModal();
+  document.getElementById('partyModal').classList.add('show');
+}
+function closeModal(){document.getElementById('partyModal').classList.remove('show')}
+
+function saveParty(){
+  const name=document.getElementById('partyName').value.trim();
+  if(!name)return showToast('❌ নাম লিখুন!','red');
+  if(editId){
+    const p=parties.find(x=>x.id===editId);
+    if(p){p.name=name;p.type=document.getElementById('partyType').value;p.phone=document.getElementById('partyPhone').value.trim();p.note=document.getElementById('partyNote').value.trim();p.emoji=selEmoji;p.color=selColor;}
+    showToast('✅ তথ্য আপডেট হয়েছে!');
+  } else {
+    parties.unshift({id:'p_'+Date.now(),name,type:document.getElementById('partyType').value,phone:document.getElementById('partyPhone').value.trim(),note:document.getElementById('partyNote').value.trim(),emoji:selEmoji,color:selColor,createdAt:today()});
+    showToast('✅ নতুন পার্টি যোগ হয়েছে!');
+  }
+  saveParties();closeModal();renderPartyList();
+}
+
+function deleteParty(id){
+  const p=parties.find(x=>x.id===id);if(!p)return;
+  const due=getDue(id);
+  if(!confirm(`"${p.name}" ${due>0?'(বাকি '+fmt(due)+') ':''} মুছে ফেলবেন?`))return;
+  parties=parties.filter(x=>x.id!==id);
+  delete allEntries[id];
+  saveParties();localStorage.setItem('dukan_entries_v2',JSON.stringify(allEntries));
+  renderPartyList();showToast('🗑️ মুছে ফেলা হয়েছে','red');
+}
+
+// ---- OPEN PARTY ----
+function openParty(id){
+  currentPartyId=id;
+  const p=parties.find(x=>x.id===id);
+  document.getElementById('partyScreen').style.display='none';
+  document.getElementById('mainScreen').style.display='block';
+  document.getElementById('phAvatar').textContent=p.emoji||'🏪';
+  document.getElementById('phAvatar').style.background=p.color||'#5c8ef5';
+  document.getElementById('phName').textContent=p.name;
+  document.getElementById('phSub').textContent=(p.type||'দোকান')+(p.phone?' · 📞'+p.phone:'')+(p.note?' | '+p.note:'');
+  document.getElementById('buyDate').value=today();
+  document.getElementById('payDate').value=today();
+  currentFilter='all';
+  switchTab('buy');
+  updateStats();renderHistory();
+}
+function goBack(){
+  currentPartyId=null;
+  document.getElementById('mainScreen').style.display='none';
+  document.getElementById('partyScreen').style.display='block';
+  renderPartyList();
+}
+
+// ---- LEDGER ----
+function calcTotal(){
+  const q=parseFloat(document.getElementById('qty').value)||0;
+  const r=parseFloat(document.getElementById('rate').value)||0;
+  document.getElementById('calcAmt').textContent=fmt(q*r);
+}
+function updateAfterPay(){
+  const due=getDue(currentPartyId);
+  const pay=parseFloat(document.getElementById('payAmount').value)||0;
+  const after=due-pay;
+  const el=document.getElementById('afterPayDue');
+  el.textContent=fmt(Math.max(0,after));
+  el.style.color=after<=0?'var(--green)':'var(--red)';
+}
+function updateStats(){
+  const buy=getTotalBuy(currentPartyId),paid=getTotalPaid(currentPartyId),due=getDue(currentPartyId);
+  document.getElementById('totalBuy').textContent=fmt(buy);
+  document.getElementById('totalPaid').textContent=fmt(paid);
+  document.getElementById('totalDue').textContent=fmt(due);
+  updateAfterPay();
+}
+function addPurchase(){
+  const date=document.getElementById('buyDate').value;
+  const name=document.getElementById('itemName').value.trim();
+  const qty=parseFloat(document.getElementById('qty').value);
+  const rate=parseFloat(document.getElementById('rate').value);
+  const note=document.getElementById('buyNote').value.trim();
+  if(!name)return showToast('❌ মালের নাম লিখুন!','red');
+  if(!qty||qty<=0)return showToast('❌ পরিমাণ লিখুন!','red');
+  if(!rate||rate<=0)return showToast('❌ রেট লিখুন!','red');
+  const entries=getEntries(currentPartyId);
+  entries.unshift({id:Date.now(),type:'purchase',date,name,qty,rate,amount:qty*rate,note});
+  setEntries(currentPartyId,entries);
+  document.getElementById('itemName').value='';document.getElementById('qty').value='';
+  document.getElementById('rate').value='';document.getElementById('buyNote').value='';
+  document.getElementById('calcAmt').textContent='৳০';document.getElementById('buyDate').value=today();
+  updateStats();renderHistory();showToast('✅ মাল যোগ হয়েছে!');
+}
+function addPayment(){
+  const date=document.getElementById('payDate').value;
+  const amount=parseFloat(document.getElementById('payAmount').value);
+  const method=document.getElementById('payMethod').value;
+  const note=document.getElementById('payNote').value.trim();
+  if(!amount||amount<=0)return showToast('❌ টাকার পরিমাণ লিখুন!','red');
+  const due=getDue(currentPartyId);
+  if(amount>due&&due>0){if(!confirm(`বাকি ${fmt(due)}, দিচ্ছেন ${fmt(amount)}। তবুও?`))return;}
+  const entries=getEntries(currentPartyId);
+  entries.unshift({id:Date.now(),type:'payment',date,amount,method,note});
+  setEntries(currentPartyId,entries);
+  document.getElementById('payAmount').value='';document.getElementById('payNote').value='';
+  document.getElementById('payDate').value=today();
+  updateStats();renderHistory();showToast('✅ পেমেন্ট রেকর্ড হয়েছে!');
+}
+function renderHistory(){
+  const list=document.getElementById('historyList');
+  let entries=getEntries(currentPartyId);
+  if(currentFilter==='purchase')entries=entries.filter(e=>e.type==='purchase');
+  if(currentFilter==='payment')entries=entries.filter(e=>e.type==='payment');
+  if(!entries.length){list.innerHTML='<div class="empty"><div class="icon">📭</div><p>কোন হিসাব নেই</p></div>';return;}
+  const groups={};
+  entries.forEach(e=>{if(!groups[e.date])groups[e.date]=[];groups[e.date].push(e)});
+  let html='';
+  Object.keys(groups).sort((a,b)=>b.localeCompare(a)).forEach(date=>{
+    html+=`<div class="date-group-label">${banglaDate(date)}</div>`;
+    groups[date].forEach(e=>{html+=renderEntry(e)});
+  });
+  list.innerHTML=html;
+}
+function renderEntry(e){
+  if(e.type==='purchase')return`<div class="entry-item purchase">
+    <div class="entry-header"><div><span class="entry-badge badge-buy">🛒 কেনা</span></div>
+    <button class="delete-btn" onclick="deleteEntry(${e.id})">✕</button></div>
+    <div class="entry-name">${e.name}</div>
+    <div class="entry-details">${bn(e.qty)} পিস × ${fmt(e.rate)}</div>
+    <div class="entry-amount">${fmt(e.amount)}</div>
+    ${e.note?`<div class="entry-note">💬 ${e.note}</div>`:''}
+  </div>`;
+  return`<div class="entry-item payment">
+    <div class="entry-header"><div><span class="entry-badge badge-pay">💸 পেমেন্ট</span>
+    <span style="font-size:11px;color:var(--muted);margin-left:6px">${e.method}</span></div>
+    <button class="delete-btn" onclick="deleteEntry(${e.id})">✕</button></div>
+    <div class="entry-name">টাকা দেওয়া হয়েছে</div>
+    <div class="entry-amount payment-amt">${fmt(e.amount)}</div>
+    ${e.note?`<div class="entry-note">💬 ${e.note}</div>`:''}
+  </div>`;
+}
+function deleteEntry(id){
+  if(!confirm('এই এন্ট্রি মুছবেন?'))return;
+  setEntries(currentPartyId,getEntries(currentPartyId).filter(e=>e.id!==id));
+  updateStats();renderHistory();showToast('🗑️ মুছে ফেলা হয়েছে','red');
+}
+function filterHistory(type,btn){
+  currentFilter=type;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderHistory();
+}
+function switchTab(tab){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('tb-'+tab).classList.add('active');
+  if(tab==='summary')renderSummary();
+  if(tab==='history')renderHistory();
+}
+function renderSummary(){
+  const due=getDue(currentPartyId);
+  const el=document.getElementById('summaryDue');
+  el.textContent=fmt(due);el.className='big-due'+(due<=0?' clear':'');
+  document.getElementById('summaryStatus').textContent=due>0?`দোকানদার ${fmt(due)} পাবেন`:due<0?`আপনার ${fmt(-due)} ফেরত পাওয়ার কথা`:'✅ হিসাব পরিষ্কার!';
+  const entries=getEntries(currentPartyId);
+  document.getElementById('sumTxCount').textContent=bn(entries.length)+'টি';
+  const buyDates=new Set(entries.filter(e=>e.type==='purchase').map(e=>e.date));
+  document.getElementById('sumBuyDays').textContent=bn(buyDates.size)+'দিন';
+  const months={};
+  entries.forEach(e=>{const m=e.date.substring(0,7);if(!months[m])months[m]={buy:0,pay:0};if(e.type==='purchase')months[m].buy+=e.amount;else months[m].pay+=e.amount;});
+  const mN=['জানু','ফেব্রু','মার্চ','এপ্রি','মে','জুন','জুলা','আগস্ট','সেপ্টে','অক্টো','নভেম্বর','ডিসেম্বর'];
+  let mHtml='';
+  Object.keys(months).sort((a,b)=>b.localeCompare(a)).forEach(m=>{
+    const[y,mo]=m.split('-');const d=months[m].buy-months[m].pay;
+    mHtml+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-size:13px;font-weight:600">${mN[parseInt(mo)-1]+' '+y}</div>
+      <div style="font-size:11px;color:var(--muted)">কেনা:${fmt(months[m].buy)} | দেওয়া:${fmt(months[m].pay)}</div></div>
+      <div style="font-size:15px;font-weight:700;color:${d>0?'var(--red)':'var(--green)'}">${fmt(d)}</div></div>`;
+  });
+  document.getElementById('monthlyBreakdown').innerHTML=mHtml||'<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px">কোন হিসাব নেই</div>';
+  let rHtml='';entries.slice(0,5).forEach(e=>{rHtml+=renderEntry(e)});
+  document.getElementById('recentEntries').innerHTML=rHtml||'<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px">কোন হিসাব নেই</div>';
+}
+function clearPartyData(){
+  if(!confirm('এই পার্টির সব হিসাব মুছবেন?'))return;
+  setEntries(currentPartyId,[]);updateStats();renderHistory();
+  showToast('🗑️ সব মুছে ফেলা হয়েছে','red');
+}
+
+// INIT
+document.getElementById('todayDate').textContent=banglaDate(today());
+renderPartyList();
+</script>
+</body>
+</html>
